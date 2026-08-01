@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Calendar as CalendarIcon, Settings as SettingsIcon } from "lucide-react";
 import Sidebar from "./components/Sidebar";
 import PageHeader from "./components/PageHeader";
@@ -7,6 +7,7 @@ import TaskTable from "./components/TaskTable";
 import TaskModal from "./components/TaskModal";
 import NotificationToast from "./components/NotificationToast";
 import ComingSoon from "./components/ComingSoon";
+import useMediaQuery from "./hooks/useMediaQuery";
 import { initialTasks, categories } from "./data/tasks";
 import { colors } from "./theme";
 import { computeDueMeta, formatDMY, formatHM } from "./utils/dates";
@@ -28,6 +29,20 @@ export default function App() {
   const [notifOn, setNotifOn] = useState(true);
   const [soundOn, setSoundOn] = useState(true);
   const [toastDismissed, setToastDismissed] = useState(false);
+
+  const isMobile = useMediaQuery("(max-width: 768px)");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const closeModal = useCallback(() => setModalOpen(false), []);
+
+  useEffect(() => {
+    if (!isMobile || !sidebarOpen) return;
+    function onKeyDown(e) {
+      if (e.key === "Escape") setSidebarOpen(false);
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isMobile, sidebarOpen]);
 
   const currentNavKey = mineOnly ? "mine" : page === "tasks" ? statusToNav[statusTab] : page;
 
@@ -94,7 +109,6 @@ export default function App() {
   }
 
   function deleteTask(id) {
-    const task = tasks.find((t) => t.id === id);
     setTasks((prev) => prev.filter((t) => t.id !== id));
   }
 
@@ -161,10 +175,34 @@ export default function App() {
         onCategoryClick={handleCategoryClick}
         notifOn={notifOn}
         onNotifToggle={() => setNotifOn((v) => !v)}
+        isMobile={isMobile}
+        open={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
       />
 
+      {isMobile && sidebarOpen && (
+        <button
+          onClick={() => setSidebarOpen(false)}
+          aria-label="Menyuni yopish"
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(0,0,0,0.55)",
+            zIndex: 55,
+            border: "none",
+            cursor: "pointer",
+            padding: 0,
+          }}
+        />
+      )}
+
       <main style={{ flex: 1, minWidth: 0 }}>
-        <PageHeader soundOn={soundOn} onSoundToggle={() => setSoundOn((v) => !v)} />
+        <PageHeader
+          soundOn={soundOn}
+          onSoundToggle={() => setSoundOn((v) => !v)}
+          isMobile={isMobile}
+          onMenuClick={() => setSidebarOpen((v) => !v)}
+        />
 
         {page === "tasks" && (
           <>
@@ -174,27 +212,29 @@ export default function App() {
               search={search}
               onSearch={setSearch}
               onAddClick={openAddModal}
+              isMobile={isMobile}
             />
             <TaskTable
               tasks={filteredTasks}
               onToggleActive={toggleActive}
               onEdit={openEditModal}
               onDelete={deleteTask}
+              isMobile={isMobile}
             />
           </>
         )}
 
         {page === "calendar" && (
-          <ComingSoon icon={CalendarIcon} title="Kalendar" subtitle="Bu bo'lim tez orada qo'shiladi." />
+          <ComingSoon icon={CalendarIcon} title="Kalendar" subtitle="Bu bo'lim tez orada qo'shiladi." isMobile={isMobile} />
         )}
 
         {page === "settings" && (
-          <ComingSoon icon={SettingsIcon} title="Sozlamalar" subtitle="Bu bo'lim tez orada qo'shiladi." />
+          <ComingSoon icon={SettingsIcon} title="Sozlamalar" subtitle="Bu bo'lim tez orada qo'shiladi." isMobile={isMobile} />
         )}
       </main>
 
       {modalOpen && (
-        <TaskModal initialTask={editingTask} onClose={() => setModalOpen(false)} onSave={saveTask} />
+        <TaskModal initialTask={editingTask} onClose={closeModal} onSave={saveTask} isMobile={isMobile} />
       )}
 
       {notifOn && !toastDismissed && urgentTask && (
@@ -202,6 +242,7 @@ export default function App() {
           task={urgentTask}
           onDismiss={() => setToastDismissed(true)}
           onPlaySound={() => {}}
+          isMobile={isMobile}
         />
       )}
     </div>

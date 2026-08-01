@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import {
   CheckSquare,
   ClipboardList,
@@ -7,6 +8,7 @@ import {
   Calendar,
   Settings,
   Bell,
+  X,
 } from "lucide-react";
 import { colors, categoryMeta } from "../theme";
 
@@ -27,9 +29,20 @@ export default function Sidebar({
   onCategoryClick,
   notifOn,
   onNotifToggle,
+  isMobile = false,
+  open = false,
+  onClose,
 }) {
+  const navRef = useRef(null);
+
+  useEffect(() => {
+    if (isMobile && open && navRef.current) navRef.current.focus();
+  }, [isMobile, open]);
+
   return (
     <aside
+      aria-hidden={isMobile && !open}
+      inert={isMobile && !open || undefined}
       style={{
         width: 228,
         minWidth: 228,
@@ -38,8 +51,22 @@ export default function Sidebar({
         display: "flex",
         flexDirection: "column",
         height: "100vh",
-        position: "sticky",
-        top: 0,
+        ...(isMobile
+          ? {
+              position: "fixed",
+              top: 0,
+              left: 0,
+              bottom: 0,
+              zIndex: 60,
+              transform: open ? "translateX(0)" : "translateX(-100%)",
+              visibility: open ? "visible" : "hidden",
+              transition: open
+                ? "transform 0.25s ease"
+                : "transform 0.25s ease, visibility 0s linear 0.25s",
+              boxShadow: open ? "0 0 40px rgba(0,0,0,0.6)" : "none",
+              borderRight: `1px solid ${colors.border}`,
+            }
+          : { position: "sticky", top: 0 }),
       }}
     >
       <div style={{ padding: "20px 20px 16px", display: "flex", alignItems: "center", gap: 10 }}>
@@ -57,15 +84,34 @@ export default function Sidebar({
           <CheckSquare size={17} color="#fff" strokeWidth={2.5} />
         </div>
         <span style={{ fontSize: 16, fontWeight: 700, color: colors.text }}>Task Manager</span>
+        {isMobile && (
+          <button
+            onClick={onClose}
+            aria-label="Menyuni yopish"
+            style={{
+              marginLeft: "auto",
+              background: "transparent",
+              border: "none",
+              cursor: "pointer",
+              padding: 4,
+              display: "flex",
+            }}
+          >
+            <X size={18} color={colors.textMuted} />
+          </button>
+        )}
       </div>
 
-      <nav style={{ padding: "8px 12px", display: "flex", flexDirection: "column", gap: 2 }}>
+      <nav ref={navRef} tabIndex={-1} style={{ padding: "8px 12px", display: "flex", flexDirection: "column", gap: 2, outline: "none" }}>
         {navItems.map(({ key, label, icon: Icon, iconColor }) => {
           const isActive = view === key;
           return (
             <button
               key={key}
-              onClick={() => onViewChange(key)}
+              onClick={() => {
+                onViewChange(key);
+                if (isMobile) onClose?.();
+              }}
               style={{
                 display: "flex",
                 alignItems: "center",
@@ -99,7 +145,10 @@ export default function Sidebar({
           return (
             <button
               key={cat}
-              onClick={() => onCategoryClick(cat)}
+              onClick={() => {
+                onCategoryClick(cat);
+                if (isMobile) onClose?.();
+              }}
               style={{
                 display: "flex",
                 alignItems: "center",

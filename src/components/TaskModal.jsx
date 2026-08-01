@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { colors } from "../theme";
 import { categories as categoryList } from "../data/tasks";
@@ -16,12 +16,20 @@ const input = {
   boxSizing: "border-box",
 };
 
-export default function TaskModal({ initialTask, onClose, onSave }) {
+export default function TaskModal({ initialTask, onClose, onSave, isMobile = false }) {
   const isEdit = Boolean(initialTask);
   const [name, setName] = useState(initialTask?.name || "");
   const [category, setCategory] = useState(initialTask?.category || categoryList[0]);
   const [assignedTo, setAssignedTo] = useState(initialTask?.assignedTo || "");
   const [dueDate, setDueDate] = useState(initialTask?.dueISO || "");
+
+  useEffect(() => {
+    function onKeyDown(e) {
+      if (e.key === "Escape") onClose();
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
 
   function handleSubmit(e) {
     e.preventDefault();
@@ -37,10 +45,11 @@ export default function TaskModal({ initialTask, onClose, onSave }) {
         inset: 0,
         background: "rgba(0,0,0,0.6)",
         display: "flex",
-        alignItems: "center",
+        alignItems: isMobile ? "flex-end" : "center",
         justifyContent: "center",
         zIndex: 50,
-        padding: 16,
+        padding: isMobile ? 0 : 16,
+        overflowY: "auto",
       }}
     >
       <div
@@ -48,10 +57,12 @@ export default function TaskModal({ initialTask, onClose, onSave }) {
         style={{
           width: "100%",
           maxWidth: 420,
+          maxHeight: isMobile ? "92vh" : "calc(100vh - 32px)",
+          overflowY: "auto",
           background: colors.cardBg,
           border: `1px solid ${colors.border}`,
-          borderRadius: 14,
-          padding: 22,
+          borderRadius: isMobile ? "16px 16px 0 0" : 14,
+          padding: isMobile ? "18px 16px calc(20px + env(safe-area-inset-bottom, 0px))" : 22,
         }}
       >
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 18 }}>
@@ -126,7 +137,7 @@ export default function TaskModal({ initialTask, onClose, onSave }) {
               type="submit"
               style={{
                 flex: 1,
-                padding: "10px 0",
+                padding: "12px 0",
                 borderRadius: 8,
                 border: "none",
                 background: colors.blue,

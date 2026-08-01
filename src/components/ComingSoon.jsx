@@ -1,14 +1,14 @@
 import { colors } from "../theme";
 
-export default function ComingSoon({ icon: Icon, title, subtitle }) {
+export default function ComingSoon({ icon: Icon, title, subtitle, isMobile = false }) {
   return (
     <div
       style={{
-        margin: "18px 32px 32px",
+        margin: isMobile ? "16px 16px 24px" : "18px 32px 32px",
         background: colors.cardBg,
         border: `1px solid ${colors.border}`,
         borderRadius: 12,
-        padding: "64px 24px",
+        padding: isMobile ? "48px 20px" : "64px 24px",
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
